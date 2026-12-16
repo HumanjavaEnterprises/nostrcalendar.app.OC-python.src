@@ -26,7 +26,7 @@ async def main():
         title="Book a call with me",
     )
 
-    relay_url = "wss://relay.nostrkeep.com"
+    relay_url = "wss://nos.lol"
     event_id = await publish_availability(identity, rule, relay_url)
     print(f"Availability published: {event_id}")
 

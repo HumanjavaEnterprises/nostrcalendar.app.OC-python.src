@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.6] - 2026-12-16
+
+### Fixed
+
+- Replaced the retired NostrKeep relay default with `wss://nos.lol` (alternative: `wss://relay.damus.io`) in the README, examples and SKILL docs. Calendar data (kinds 30078, 31923, 31925), booking DMs (kind 4) and deletions (kind 5) belong on a public relay for stored data. Added a test that fails if a shipped file names the retired relay.
+
 ## 0.2.5 — 2026-07-21
 
 ### Security

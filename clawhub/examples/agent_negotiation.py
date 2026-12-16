@@ -11,7 +11,7 @@ async def main():
     agent_a = Identity.generate()
     agent_b = Identity.generate()
 
-    relay_url = "wss://relay.nostrkeep.com"
+    relay_url = "wss://nos.lol"
 
     # Check the next 5 business days for mutual availability
     today = datetime.now()

@@ -103,7 +103,7 @@ nsec = os.environ["NOSTR_NSEC"]
 relay = os.environ.get("NOSTR_RELAY", "wss://relay.example.com")
 ```
 
-**For operators setting up an agent:** set `NOSTR_NSEC` to the agent's own private key (not yours -- the agent needs its own keypair). Set `NOSTR_RELAY` to the relay where the agent's events should be published. If you are using NostrKeep, that is the agent's personal relay.
+**For operators setting up an agent:** set `NOSTR_NSEC` to the agent's own private key (not yours -- the agent needs its own keypair). Set `NOSTR_RELAY` to the relay where the agent's events should be published. A reliable public relay such as `wss://nos.lol` (or `wss://relay.damus.io`) works well for availability, bookings and DMs.
 
 ### Environment Variables
 

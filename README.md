@@ -39,7 +39,7 @@ from datetime import datetime
 
 async def main():
     identity = Identity.generate()
-    relay = "wss://relay.nostrkeep.com"
+    relay = "wss://nos.lol"
 
     # Publish availability
     rule = AvailabilityRule(

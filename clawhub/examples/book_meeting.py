@@ -12,7 +12,7 @@ async def main():
 
     # The person you want to book with
     target_pubkey = "replace_with_hex_pubkey"
-    relay_url = "wss://relay.nostrkeep.com"
+    relay_url = "wss://nos.lol"
 
     # Check what's available on March 15
     date = datetime(2026, 3, 15)
