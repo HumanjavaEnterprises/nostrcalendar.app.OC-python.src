@@ -57,7 +57,7 @@ async def create_booking(
         start: Unix timestamp for meeting start.
         end: Unix timestamp for meeting end.
         title: Title for the booking.
-        message: Optional message to include.
+        message: Message to include. Required; pass "" for none.
         relay_url: Relay to send the request through.
         expires_in: Seconds until the request expires (default 7 days).
 

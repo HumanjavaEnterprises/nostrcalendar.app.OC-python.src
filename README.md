@@ -1,4 +1,4 @@
-# NostrCalendar for OpenClaw
+# NostrCalendar
 
 **Give your AI agent a calendar.**
 
@@ -108,9 +108,9 @@ Slots are compared as UTC instants, so the two calendars can be in different tim
 | NIP-52 | Calendar events & RSVPs |
 | NIP-78 | App-specific data (availability rules) |
 
-## OpenClaw Skill
+## Agent Skill
 
-NostrCalendar is published on [ClawHub](https://loginwithnostr.com/python-agents) as the `nostrcalendar` skill. Install it in your OpenClaw agent to give it scheduling capabilities.
+NostrCalendar is published on ClawHub as the `nostrcalendar` skill. Install it in your AI agent to give it scheduling capabilities. It is part of NSE (Nostr Secure Enclave), see https://nse.dev.
 
 ## License
 

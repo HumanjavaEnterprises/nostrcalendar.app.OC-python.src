@@ -55,7 +55,9 @@ async def get_availability(
         pubkey_hex: The hex public key of the user.
         relay_url: The relay URL to query.
 
-    The newest event that parses wins. A malformed event is skipped.
+    The relay is asked for the newest event only (limit 1). If it returns
+    more, the newest one that parses is used. A malformed event is skipped,
+    so None is returned when no returned event parses.
 
     Returns:
         The AvailabilityRule if found, None otherwise.

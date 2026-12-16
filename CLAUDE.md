@@ -1,6 +1,6 @@
 # nostrcalendar
 
-Nostr-native scheduling for OpenClaw AI agents. The Time pillar of the NSE platform.
+Nostr-native scheduling for AI agents. The Time pillar of the NSE platform.
 
 ## Build & Test
 
@@ -19,7 +19,7 @@ pytest -v
   - `_relay.py`: the only place that talks to a relay (timeout, filter match check, publish result check)
   - `enclave.py`: CalendarEnclave (NSE orchestrator integration, the Time pillar organ)
 - `tests/`: pytest suite
-- `clawhub/`: OpenClaw skill metadata
+- `clawhub/`: ClawHub skill metadata
 - `examples/`: runnable examples (publish, book, negotiate)
 
 ## Conventions

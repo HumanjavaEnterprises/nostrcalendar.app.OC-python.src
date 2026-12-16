@@ -1,4 +1,4 @@
-"""NostrCalendar: Nostr-native scheduling for OpenClaw AI agents."""
+"""NostrCalendar: Nostr-native scheduling for AI agents."""
 
 from .types import (
     AvailabilityRule,
@@ -34,7 +34,7 @@ from .negotiate import (
 )
 from .enclave import CalendarEnclave
 
-__version__ = "0.2.8"
+__version__ = "0.2.9"
 
 __all__ = [
     # Enclave (NSE orchestrator integration)

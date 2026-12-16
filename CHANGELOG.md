@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.9] - 2026-12-16
+
+### Changed
+
+- Docs and package metadata use neutral AI agent wording. Homepage and Documentation now point to https://nse.dev/nostrcalendar.html.
+- `create_booking` docstring: `message` is required (pass `""` for none), not optional.
+- `get_availability` docstring now describes the limit 1 query and the None result when nothing parses.
+
 ## [0.2.8] - 2026-12-16
 
 ### Security

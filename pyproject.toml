@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nostrcalendar"
-version = "0.2.8"
-description = "Nostr-native scheduling for OpenClaw AI agents: read availability, book meetings, negotiate times over relay"
+version = "0.2.9"
+description = "Nostr-native scheduling for AI agents: read availability, book meetings, negotiate times over relay"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -16,7 +16,6 @@ keywords = [
     "nostr",
     "calendar",
     "scheduling",
-    "openclaw",
     "ai",
     "nip-52",
     "sovereign",
@@ -45,10 +44,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://loginwithnostr.com/python-agents"
+Homepage = "https://nse.dev/nostrcalendar.html"
 Repository = "https://github.com/HumanjavaEnterprises/nostrcalendar.app.OC-python.src"
 Issues = "https://github.com/HumanjavaEnterprises/nostrcalendar.app.OC-python.src/issues"
-Documentation = "https://loginwithnostr.com/python-agents"
+Documentation = "https://nse.dev/nostrcalendar.html"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nostrcalendar"]
