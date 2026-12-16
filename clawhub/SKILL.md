@@ -1,7 +1,7 @@
 ---
 name: nostrcalendar
 description: Nostr-native scheduling. Manage availability, book meetings, negotiate schedules over Nostr relays
-version: 0.2.6
+version: 0.2.7
 metadata:
   openclaw:
     requires:

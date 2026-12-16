@@ -1,7 +1,7 @@
 {
   "slug": "nostrcalendar",
   "name": "NostrCalendar",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "summary": "Nostr-native scheduling. Manage availability, book meetings, and negotiate schedules over Nostr relays",
   "author": {
     "name": "Humanjava Enterprises",
