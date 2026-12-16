@@ -24,8 +24,6 @@ NostrCalendar stores availability as Nostr events on your relay. Your AI agent r
 pip install nostrcalendar
 ```
 
-> **Coordinated 2026-07 correctness release.** The whole Nostr library family was audited together and is verified against a shared spine of known-answer test vectors (NIP-44 v2, NIP-49, NIP-19 TLV, BIP-340) so encode/decode bugs can't hide inside self-round-trip tests. See [`CHANGELOG.md`](./CHANGELOG.md).
-
 ## Quick Start
 
 ```python
@@ -53,7 +51,7 @@ async def main():
     )
     await publish_availability(identity, rule, relay)
 
-    # Check someone's availability
+    # Check someone's availability (replace with their 64-character lowercase hex pubkey)
     slots = await get_free_slots("their_pubkey_hex", relay, datetime(2026, 3, 15))
     for slot in slots:
         print(f"{slot.start} - {slot.end}")

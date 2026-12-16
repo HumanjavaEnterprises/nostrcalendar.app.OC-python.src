@@ -113,14 +113,14 @@ The private key stays encrypted on disk and is never placed in the environment.
 | Variable | Required | Sensitive | Description |
 |----------|----------|-----------|-------------|
 | `NOSTRKEY_PASSPHRASE` | Yes, with an identity file | **Yes** | Passphrase that unlocks the encrypted identity file (primary path) |
-| `NOSTR_NSEC` | Only without an identity file | **Yes** | Raw Nostr private key (bech32 `nsec1...` or hex). Fallback |
-| `NOSTR_RELAY` | No | No | Relay URL for publishing and querying (default: operator-defined) |
+| `NOSTR_NSEC` | Only without an identity file | **Yes** | Raw Nostr private key (bech32 `nsec1...`). Fallback |
+| `NOSTR_RELAY` | No | No | Relay URL for publishing and querying. The library does not read it; the examples here do, and fall back to `wss://nos.lol` |
 
 ## Understanding NIP-52 Calendar Events
 
 Nostr defines calendar events in [NIP-52](https://github.com/nostr-protocol/nips/blob/master/52.md). Here is what that means in practice:
 
-- **Availability rules** (kind 30078) are replaceable events that declare when you are open for meetings. Think of them as your published office hours -- "reachable during these windows."
+- **Availability rules** (kind 30078, NIP-78 app data rather than NIP-52) are replaceable events that declare when you are open for meetings. Think of them as your published office hours -- "reachable during these windows."
 - **Calendar events** (kind 31923) are specific scheduled moments -- a meeting at 2pm on Thursday. The public envelope (times, participant pubkeys) is visible for relay filtering. The content (title, description, location) is encrypted so only participants can read it.
 - **RSVPs** (kind 31925) let you respond to calendar events: accepted, declined, or tentative.
 - **Booking requests** travel as encrypted DMs: kind 4 events whose content is a NIP-44 v2 payload. Only you and the requester can read them. Kind 4 is the NIP-04 DM kind, but the content is not NIP-04 ciphertext, so a standard NIP-04 client cannot read these messages.
@@ -243,7 +243,7 @@ from datetime import datetime
 dates = [datetime(2026, 3, d) for d in range(20, 25)]
 mutual = await find_mutual_availability(my_identity, other_pubkey, relay_url, dates)
 
-# Or propose specific times
+# Or send the other party a proposal listing their own free slots on those dates
 await propose_times(my_identity, other_pubkey, relay_url, dates, title="Collaboration sync")
 ```
 

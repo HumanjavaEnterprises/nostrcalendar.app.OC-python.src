@@ -38,7 +38,7 @@
     },
     {
       "name": "NOSTR_NSEC",
-      "description": "Raw Nostr private key (bech32 nsec1... or hex). Fallback when no identity file is used",
+      "description": "Raw Nostr private key (bech32 nsec1...). Fallback when no identity file is used",
       "required": false,
       "sensitive": true
     },
@@ -46,7 +46,7 @@
       "name": "NOSTR_RELAY",
       "description": "Preferred relay URL for publishing and querying events",
       "required": false,
-      "default": "wss://relay.example.com"
+      "default": "wss://nos.lol"
     }
   ],
   "categories": [
