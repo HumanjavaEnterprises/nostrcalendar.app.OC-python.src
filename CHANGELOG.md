@@ -21,6 +21,7 @@ Requires `nostrkey>=0.3.8`, which verifies the id and signature of every event a
 
 - `TimeSlot` has optional `start_ts` and `end_ts` (Unix timestamps, UTC). `compute_free_slots`, `get_free_slots`, `find_mutual_availability` and the slots inside a proposal set them, so a slot on a concrete date is unambiguous. The `"HH:MM"` strings are unchanged.
 - `find_mutual_availability` reads each party's rule and bookings once, not once per date.
+- `compute_free_slots` skips a slot whose start falls in a daylight saving gap (a wall-clock time that does not exist that day).
 - Docs now state the wire format exactly: booking and negotiation messages are kind 4 events with a NIP-44 v2 payload. Kind 4 is the NIP-04 DM kind, but the content is not NIP-04 ciphertext, and standard NIP-04 clients cannot read it. The wire format itself is unchanged.
 - Docs and examples load the identity from the encrypted identity file (`Identity.load` with `NOSTRKEY_PASSPHRASE`) as the primary path. `NOSTR_NSEC` still works as a fallback.
 - The SKILL text about timezone conversion now describes what the library does.

@@ -94,3 +94,33 @@ def test_compute_free_slots_max_per_day():
 
     slots = compute_free_slots(rule, booked, date)
     assert slots == []
+
+
+def test_compute_free_slots_skips_the_spring_forward_gap():
+    """02:00 to 03:00 does not exist on the day clocks go forward."""
+    rule = AvailabilityRule(
+        slots={DayOfWeek.SUNDAY: [TimeSlot("01:00", "04:00")]},
+        slot_duration_minutes=60,
+        buffer_minutes=0,
+        timezone="America/New_York",
+    )
+
+    slots = compute_free_slots(rule, [], datetime(2026, 3, 8))
+
+    assert [(s.start, s.end) for s in slots] == [("01:00", "02:00"), ("03:00", "04:00")]
+    assert [s.end_ts - s.start_ts for s in slots] == [3600, 3600]
+    assert slots[1].start_ts == slots[0].end_ts
+
+
+def test_compute_free_slots_half_hour_slots_do_not_repeat_across_the_gap():
+    rule = AvailabilityRule(
+        slots={DayOfWeek.SUNDAY: [TimeSlot("01:00", "04:00")]},
+        slot_duration_minutes=30,
+        buffer_minutes=0,
+        timezone="America/New_York",
+    )
+
+    slots = compute_free_slots(rule, [], datetime(2026, 3, 8))
+
+    starts = [s.start_ts for s in slots]
+    assert len(starts) == len(set(starts)) == 4

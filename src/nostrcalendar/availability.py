@@ -173,6 +173,11 @@ def compute_free_slots(
 
         while cursor + timedelta(minutes=rule.slot_duration_minutes) <= window_end:
             slot_start = int(cursor.timestamp())
+            # A wall-clock time inside a daylight saving gap does not exist;
+            # a slot cannot start there.
+            if datetime.fromtimestamp(slot_start, tz).replace(tzinfo=None) != cursor.replace(tzinfo=None):
+                cursor += timedelta(minutes=rule.slot_duration_minutes + rule.buffer_minutes)
+                continue
             slot_end = int((cursor + timedelta(minutes=rule.slot_duration_minutes)).timestamp())
 
             # Check for conflicts with existing bookings (including buffer)
