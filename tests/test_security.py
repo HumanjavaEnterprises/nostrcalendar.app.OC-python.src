@@ -1,4 +1,4 @@
-"""Security tests — repr redaction and input validation for nostrcalendar.
+"""Security tests: repr redaction and input validation for nostrcalendar.
 
 Ensures that error messages from validation functions never leak secret values,
 and that all input validation rejects dangerous inputs cleanly.
@@ -59,7 +59,7 @@ class TestTimestampValidation:
     """Ensure timestamp validation rejects invalid inputs cleanly."""
 
     def test_rejects_bool(self):
-        """Booleans are technically ints in Python — must be explicitly rejected."""
+        """Booleans are technically ints in Python, so they must be explicitly rejected."""
         with pytest.raises(ValueError) as exc_info:
             validate_timestamp(True, "test_ts")
         assert "integer" in str(exc_info.value).lower()

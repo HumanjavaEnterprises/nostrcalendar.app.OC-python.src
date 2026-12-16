@@ -1,4 +1,4 @@
-"""NostrCalendar — Nostr-native scheduling for OpenClaw AI agents."""
+"""NostrCalendar: Nostr-native scheduling for OpenClaw AI agents."""
 
 from .types import (
     AvailabilityRule,

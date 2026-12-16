@@ -155,7 +155,7 @@ async def find_mutual_availability(
         if not own_slots or not other_slots:
             continue
 
-        # Find intersection — slots that appear in both lists
+        # Find intersection: slots that appear in both lists
         own_set = {(s.start, s.end) for s in own_slots}
         other_set = {(s.start, s.end) for s in other_slots}
         common = own_set & other_set

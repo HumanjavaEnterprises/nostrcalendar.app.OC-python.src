@@ -1,4 +1,4 @@
-"""Tests for CalendarEnclave — NSE orchestrator integration."""
+"""Tests for CalendarEnclave: NSE orchestrator integration."""
 
 import time
 

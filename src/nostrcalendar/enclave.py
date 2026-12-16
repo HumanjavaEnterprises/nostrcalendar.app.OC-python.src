@@ -1,8 +1,8 @@
-"""CalendarEnclave — stateful scheduling manager for the NSE orchestrator.
+"""CalendarEnclave: stateful scheduling manager for the NSE orchestrator.
 
 This is the Time pillar's organ. The NerveCenter holds a reference to it
 and uses it to query calendar state. Cross-pillar checks (e.g., scheduling
-while owner is absent) use parameters from the caller, not methods here —
+while owner is absent) use parameters from the caller, not methods here;
 the enclave's job is to hold state and execute actions.
 """
 

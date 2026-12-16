@@ -1,4 +1,4 @@
-"""Availability management — publish and query free/busy slots on Nostr relays."""
+"""Availability management: publish and query free/busy slots on Nostr relays."""
 
 import json
 from datetime import datetime, timedelta
@@ -27,7 +27,7 @@ async def _query_events(relay_url: str, filters: dict, max_events: int = _MAX_EV
     """Subscribe and collect all events until EOSE.
 
     Security note: Events returned here are NOT signature-verified by this SDK.
-    Signature verification is the consumer's responsibility — the relay may
+    Signature verification is the consumer's responsibility: the relay may
     return forged or replayed events. Consumers SHOULD call
     ``nostrkey.verify_event()`` on each event before trusting its content.
 

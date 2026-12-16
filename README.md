@@ -2,11 +2,11 @@
 
 **Give your AI agent a calendar.**
 
-Nostr-native scheduling that lets AI agents manage availability, book meetings, and negotiate times — all over relays, no centralized server. Think Calendly, but sovereign.
+Nostr-native scheduling that lets AI agents manage availability, book meetings, and negotiate times, all over relays, no centralized server. Think Calendly, but sovereign.
 
 ## Why?
 
-Scheduling is one of the most common things humans delegate. But every scheduling tool today is a walled garden — your availability lives on someone else's server, behind someone else's login.
+Scheduling is one of the most common things humans delegate. But every scheduling tool today is a walled garden: your availability lives on someone else's server, behind someone else's login.
 
 NostrCalendar stores availability as Nostr events on your relay. Your AI agent reads and writes these events with its own keypair. Two agents can negotiate a meeting for their humans without either human lifting a finger.
 
@@ -24,7 +24,7 @@ NostrCalendar stores availability as Nostr events on your relay. Your AI agent r
 pip install nostrcalendar
 ```
 
-> **v0.2.4 — part of the coordinated 2026-07 correctness release** (staged, pending PyPI publish). The whole Nostr library family was audited together and every package is now verified against a shared spine of known-answer test vectors (NIP-44 v2, NIP-49, NIP-19 TLV, BIP-340) so encode/decode bugs can't hide inside self-round-trip tests. This release fixes the encrypt/decrypt argument order so every booking and negotiation flow actually publishes. See [`CHANGELOG.md`](./CHANGELOG.md).
+> **v0.2.4: part of the coordinated 2026-07 correctness release** (staged, pending PyPI publish). The whole Nostr library family was audited together and every package is now verified against a shared spine of known-answer test vectors (NIP-44 v2, NIP-49, NIP-19 TLV, BIP-340) so encode/decode bugs can't hide inside self-round-trip tests. This release fixes the encrypt/decrypt argument order so every booking and negotiation flow actually publishes. See [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Quick Start
 
@@ -90,4 +90,10 @@ NostrCalendar is published on [ClawHub](https://loginwithnostr.com/python-agents
 
 ## License
 
-MIT — Humanjava Enterprises Inc.
+MIT. Humanjava Enterprises Inc.
+
+---
+
+## Support
+
+☕ If this project saved you time or taught you something, you can [buy me a coffee](https://buymeacoffee.com/vveerrgg). Built and shared freely by [@vveerrgg](https://github.com/vveerrgg).

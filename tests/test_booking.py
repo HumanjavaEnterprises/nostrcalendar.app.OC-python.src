@@ -40,7 +40,7 @@ def _booking_request(alice) -> BookingRequest:
 
 
 def test_encrypt_decrypt_roundtrip(alice, bob):
-    """A encrypts to B, B decrypts — the original JSON comes back intact."""
+    """A encrypts to B, B decrypts, and the original JSON comes back intact."""
     payload = json.dumps({"type": "nostrcalendar:test", "answer": 42, "note": "héllo"})
 
     ciphertext = encrypt(alice.private_key_hex, bob.public_key_hex, payload)
@@ -81,7 +81,7 @@ async def test_create_booking_publishes_decryptable_dm(alice, bob, fake_relay):
 
 async def test_accept_booking_full_flow(alice, bob, fake_relay):
     """accept_booking publishes an encrypted calendar event + confirmation DM,
-    and the requester can decrypt both — including via decrypt_calendar_event."""
+    and the requester can decrypt both, including via decrypt_calendar_event."""
     request = _booking_request(alice)
 
     cal_event_id, dm_id = await accept_booking(

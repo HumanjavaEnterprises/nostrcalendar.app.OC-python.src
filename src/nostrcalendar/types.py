@@ -1,4 +1,4 @@
-"""Data types for NostrCalendar — availability rules, calendar events, bookings."""
+"""Data types for NostrCalendar: availability rules, calendar events, bookings."""
 
 import re
 from dataclasses import dataclass, field
@@ -222,7 +222,7 @@ class CalendarEvent:
     encrypted per-participant using NIP-44.
 
     What observers see: "pubkey A has something at time X with pubkey B"
-    What participants see: "Product roadmap review — Q2 planning — Zoom link"
+    What participants see: "Product roadmap review, Q2 planning, Zoom link"
 
     Attributes:
         d_tag: Unique identifier for the event (replaceable).
@@ -254,7 +254,7 @@ class CalendarEvent:
     def to_tags(self) -> list[list[str]]:
         """Convert to NIP-52 event tags (public envelope only).
 
-        Title, description, and location are NOT included — they go into
+        Title, description, and location are NOT included; they go into
         encrypted content via CalendarEvent.to_private_content().
         """
         tags = [

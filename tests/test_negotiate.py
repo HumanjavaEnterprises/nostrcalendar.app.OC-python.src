@@ -19,7 +19,7 @@ RELAY_URL = "wss://relay.test"
 
 @pytest.fixture
 def stub_free_slots(monkeypatch):
-    """Replace availability lookup — no live relay queries."""
+    """Replace availability lookup, so no live relay queries."""
 
     async def fake_get_free_slots(pubkey, relay_url, date):
         return [TimeSlot(start="09:00", end="10:00"), TimeSlot(start="14:00", end="15:00")]

@@ -1,4 +1,4 @@
-"""Booking management — create, accept, decline, and cancel bookings over Nostr.
+"""Booking management: create, accept, decline, and cancel bookings over Nostr.
 
 Privacy model: calendar event details (title, description, location) are
 NIP-44 encrypted in the event content field. Only participants with the
@@ -75,7 +75,7 @@ async def accept_booking(
     request: BookingRequest,
     relay_url: str,
 ) -> tuple[str, str]:
-    """Accept a booking request — publish an encrypted calendar event and notify the requester.
+    """Accept a booking request: publish an encrypted calendar event and notify the requester.
 
     The calendar event's public tags contain only the time range and participant
     pubkeys. The private details (title, description, location) are NIP-44
@@ -184,7 +184,7 @@ async def decline_booking(
     reason: str,
     relay_url: str,
 ) -> str:
-    """Decline a booking request — notify the requester via encrypted DM.
+    """Decline a booking request: notify the requester via encrypted DM.
 
     Args:
         identity: The calendar owner's identity.

@@ -2,7 +2,7 @@
   "slug": "nostrcalendar",
   "name": "NostrCalendar",
   "version": "0.2.6",
-  "summary": "Nostr-native scheduling — manage availability, book meetings, and negotiate schedules over Nostr relays",
+  "summary": "Nostr-native scheduling. Manage availability, book meetings, and negotiate schedules over Nostr relays",
   "author": {
     "name": "Humanjava Enterprises",
     "url": "https://loginwithnostr.com/python-agents"

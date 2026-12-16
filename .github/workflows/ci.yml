@@ -23,7 +23,7 @@ jobs:
         run: python -m pytest -q
 
   build:
-    # sdist/wheel must pack cleanly — catches packing regressions (stray symlinks,
+    # sdist/wheel must pack cleanly. Catches packing regressions (stray symlinks,
     # junk dirs) in CI instead of on release day.
     runs-on: ubuntu-latest
     steps:
