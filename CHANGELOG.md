@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.8] - 2026-12-16
+
+### Security
+
+Requires `nostrkey>=0.3.8`, which verifies the id and signature of every event a relay returns and accepts `wss://` relays only. Read the first three items before upgrading.
+
+- **Free slots no longer miss existing bookings.** `get_booked_events` sent its time range to the relay as `since`/`until`, which match `created_at` (when a booking was made), not the meeting time. Bookings made on an earlier day were missed and their slots were offered again. The range is now applied client-side to each event's start tag and is no longer sent to the relay.
+- **Relay events must match the query.** Events whose kind, author or d-tag differ from the filter are dropped, so a relay cannot answer a query about one key with events signed by another. `get_availability` uses the newest matching event.
+- **Booking requesters are authenticated.** New `receive_booking(identity, event, handled_ids=())` verifies the event, decrypts it with the signer's key, and rejects it unless the requester named in the payload is the signer. Use it for every request that comes from a relay; `BookingRequest.from_dict` alone trusts the payload. `accept_booking` and `decline_booking` are unchanged in signature and should be given the request that `receive_booking` returns.
+- Booking requests carry a request id (`id`) and an expiry (`expires_at`, 7 days by default, `create_booking(expires_in=...)`). `receive_booking` and `accept_booking` reject expired requests, and `receive_booking` rejects ids in `handled_ids`. Replies echo `request_id`. A request from 0.2.7 or earlier has neither field: its id is the event id and it does not expire.
+- Relay calls time out after 15 seconds (`asyncio.TimeoutError`).
+- A malformed event is skipped and no longer aborts the query. `AvailabilityRule.from_dict`, `CalendarEvent.from_tags` and `BookingRequest.from_dict` raise `ValueError` for malformed input (before: `KeyError`, `TypeError` or `AttributeError`). `get_availability` returns None when no event parses (before: `ValueError` on bad JSON).
+- A publish that the relay rejects raises `ConnectionError`. Before, the result was ignored and the event id was returned as if it had been stored.
+- Mutual availability is computed on UTC instants. `find_mutual_availability` used to intersect `"HH:MM"` strings from two rules that could be in different timezones.
+- `CalendarEnclave` validates its relay URL with nostrkey's `validate_relay_url` (`wss://` only, no private or reserved addresses).
+- Timezone keys that name a directory or a non-zone file, such as `"America"`, raise a clean `ValueError`.
+
+### Changed
+
+- `TimeSlot` has optional `start_ts` and `end_ts` (Unix timestamps, UTC). `compute_free_slots`, `get_free_slots`, `find_mutual_availability` and the slots inside a proposal set them, so a slot on a concrete date is unambiguous. The `"HH:MM"` strings are unchanged.
+- `find_mutual_availability` reads each party's rule and bookings once, not once per date.
+- Docs now state the wire format exactly: booking and negotiation messages are kind 4 events with a NIP-44 v2 payload. Kind 4 is the NIP-04 DM kind, but the content is not NIP-04 ciphertext, and standard NIP-04 clients cannot read it. The wire format itself is unchanged.
+- Docs and examples load the identity from the encrypted identity file (`Identity.load` with `NOSTRKEY_PASSPHRASE`) as the primary path. `NOSTR_NSEC` still works as a fallback.
+- The SKILL text about timezone conversion now describes what the library does.
+- Runtime dependency floor raised from `nostrkey>=0.3.6` to `nostrkey>=0.3.8`.
+
+### Added
+
+- `receive_booking`, `BookingRequest.request_id`, `BookingRequest.expires_at`, `BookingRequest.is_expired`.
+- `CalendarEnclave.mark_request_handled` and `CalendarEnclave.handled_request_ids`.
+
 ## [0.2.7] - 2026-12-16
 
 ### Changed

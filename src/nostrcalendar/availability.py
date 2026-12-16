@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from nostrkey import Identity
-from nostrkey.relay import RelayClient
 
+from ._relay import publish_events, query_events
 from .types import (
     AvailabilityRule,
     CalendarEvent,
@@ -18,32 +18,6 @@ from .types import (
 )
 
 AVAILABILITY_D_TAG = "nostrcalendar/availability"
-
-
-_MAX_EVENTS = 1000  # Safety limit to prevent memory exhaustion from malicious relays
-
-
-async def _query_events(relay_url: str, filters: dict, max_events: int = _MAX_EVENTS) -> list:
-    """Subscribe and collect all events until EOSE.
-
-    Security note: Events returned here are NOT signature-verified by this SDK.
-    Signature verification is the consumer's responsibility: the relay may
-    return forged or replayed events. Consumers SHOULD call
-    ``nostrkey.verify_event()`` on each event before trusting its content.
-
-    Args:
-        relay_url: The relay URL to query.
-        filters: NIP-01 subscription filters.
-        max_events: Maximum number of events to collect (default 1000).
-            Prevents memory exhaustion from relays that return unbounded results.
-    """
-    events = []
-    async with RelayClient(relay_url) as relay:
-        async for event in relay.subscribe([filters]):
-            events.append(event)
-            if len(events) >= max_events:
-                break
-    return events
 
 
 async def publish_availability(
@@ -66,8 +40,7 @@ async def publish_availability(
 
     signed = identity.sign_event(kind=KIND_APP_DATA, content=content, tags=tags)
 
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed)
+    await publish_events(relay_url, signed)
 
     return signed.id
 
@@ -82,6 +55,8 @@ async def get_availability(
         pubkey_hex: The hex public key of the user.
         relay_url: The relay URL to query.
 
+    The newest event that parses wins. A malformed event is skipped.
+
     Returns:
         The AvailabilityRule if found, None otherwise.
     """
@@ -93,18 +68,14 @@ async def get_availability(
         "limit": 1,
     }
 
-    events = await _query_events(relay_url, filters)
+    events = await query_events(relay_url, filters)
 
-    if not events:
-        return None
-
-    try:
-        data = json.loads(events[0].content)
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            f"Failed to parse availability event content as JSON: {exc}"
-        ) from exc
-    return AvailabilityRule.from_dict(data)
+    for event in sorted(events, key=lambda e: e.created_at, reverse=True):
+        try:
+            return AvailabilityRule.from_dict(json.loads(event.content))
+        except ValueError:
+            continue
+    return None
 
 
 async def get_booked_events(
@@ -118,8 +89,13 @@ async def get_booked_events(
     Args:
         pubkey_hex: The hex public key of the user.
         relay_url: The relay URL to query.
-        start_timestamp: Only return events starting after this time.
+        start_timestamp: Only return events starting at or after this time.
         end_timestamp: Only return events starting before this time.
+
+    The time range is applied here, to each event's start tag. It is not
+    sent to the relay: the NIP-01 since/until filters match created_at, the
+    moment a booking was made, not the time of the meeting. A malformed
+    event is skipped.
 
     Returns:
         List of CalendarEvent objects.
@@ -129,14 +105,19 @@ async def get_booked_events(
         "kinds": [KIND_TIME_CALENDAR_EVENT],
         "authors": [pubkey_hex],
     }
-    if start_timestamp is not None:
-        filters["since"] = start_timestamp
-    if end_timestamp is not None:
-        filters["until"] = end_timestamp
 
-    events = await _query_events(relay_url, filters)
-
-    return [CalendarEvent.from_tags(e.tags) for e in events]
+    booked: list[CalendarEvent] = []
+    for event in await query_events(relay_url, filters):
+        try:
+            booking = CalendarEvent.from_tags(event.tags)
+        except ValueError:
+            continue
+        if start_timestamp is not None and booking.start < start_timestamp:
+            continue
+        if end_timestamp is not None and booking.start >= end_timestamp:
+            continue
+        booked.append(booking)
+    return booked
 
 
 def compute_free_slots(
@@ -147,7 +128,9 @@ def compute_free_slots(
     """Compute available time slots for a given date.
 
     Takes availability rules and existing bookings, returns what's still open.
-    Slot times are interpreted in the rule's timezone.
+    Slot times are interpreted in the rule's timezone. Each returned slot
+    also carries start_ts and end_ts, the same instants as Unix timestamps
+    (UTC), so a slot is unambiguous without knowing the rule's timezone.
 
     Args:
         rule: The availability rules.
@@ -205,6 +188,8 @@ def compute_free_slots(
                 free.append(TimeSlot(
                     start=cursor.strftime("%H:%M"),
                     end=(cursor + timedelta(minutes=rule.slot_duration_minutes)).strftime("%H:%M"),
+                    start_ts=slot_start,
+                    end_ts=slot_end,
                 ))
 
             cursor += timedelta(minutes=rule.slot_duration_minutes + rule.buffer_minutes)

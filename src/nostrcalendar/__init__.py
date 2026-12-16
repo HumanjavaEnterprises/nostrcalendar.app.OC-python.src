@@ -24,6 +24,7 @@ from .booking import (
     create_booking,
     decline_booking,
     decrypt_calendar_event,
+    receive_booking,
     send_rsvp,
 )
 from .negotiate import (
@@ -33,7 +34,7 @@ from .negotiate import (
 )
 from .enclave import CalendarEnclave
 
-__version__ = "0.2.7"
+__version__ = "0.2.8"
 
 __all__ = [
     # Enclave (NSE orchestrator integration)
@@ -60,6 +61,7 @@ __all__ = [
     "create_booking",
     "decline_booking",
     "decrypt_calendar_event",
+    "receive_booking",
     "send_rsvp",
     # Negotiation
     "find_mutual_availability",

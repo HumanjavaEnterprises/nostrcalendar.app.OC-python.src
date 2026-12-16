@@ -61,6 +61,22 @@ async def main():
 asyncio.run(main())
 ```
 
+For a long-lived agent, load the identity from the encrypted file that nostrkey writes: `Identity.load("my-identity.nostrkey", passphrase=os.environ["NOSTRKEY_PASSPHRASE"])`. A raw `NOSTR_NSEC` environment variable with `Identity.from_nsec` still works as a fallback.
+
+`slot.start` and `slot.end` are wall-clock times in the calendar owner's timezone. `slot.start_ts` and `slot.end_ts` are the same instants as Unix timestamps (UTC); book with those.
+
+## Receiving a Booking Request
+
+```python
+from nostrcalendar import receive_booking, accept_booking
+
+# event is the kind 4 event you received from the relay
+request = receive_booking(identity, event)   # raises ValueError if not authentic
+await accept_booking(identity, request, relay)
+```
+
+`receive_booking` verifies the event signature, decrypts the payload, and rejects it unless the requester named in the payload is the key that signed the event. It also rejects expired requests and request ids you pass in `handled_ids`.
+
 ## Agent-to-Agent Negotiation
 
 ```python
@@ -74,12 +90,22 @@ for date, slots in mutual.items():
     print(f"{date}: {', '.join(f'{s.start}-{s.end}' for s in slots)}")
 ```
 
+Slots are compared as UTC instants, so the two calendars can be in different timezones. The returned slots are labelled in your own timezone and carry `start_ts` / `end_ts`.
+
+## Security
+
+- Events from relays are verified (id and signature, by nostrkey 0.3.8) and must match the kind and author that were asked for. Malformed events are skipped.
+- Relay calls time out after 15 seconds. A publish the relay rejects raises `ConnectionError`.
+- Relay URLs must be `wss://`.
+- Booking and negotiation messages are kind 4 events with a NIP-44 v2 payload. Only this library, or another NIP-44 reader that looks at kind 4, can read them.
+
 ## NIPs Implemented
 
 | NIP | Purpose |
 |-----|---------|
 | NIP-01 | Basic event structure |
-| NIP-04 | Encrypted DMs (booking requests) |
+| NIP-04 | Kind 4 only: the DM kind used for booking and negotiation messages. The content is NIP-44, so standard NIP-04 clients cannot read it |
+| NIP-44 | Encryption of DM payloads and calendar event content |
 | NIP-09 | Event deletion (cancellations) |
 | NIP-52 | Calendar events & RSVPs |
 | NIP-78 | App-specific data (availability rules) |

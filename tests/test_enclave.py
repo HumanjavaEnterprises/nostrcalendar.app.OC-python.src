@@ -20,7 +20,7 @@ def test_create_default():
     assert enclave.event_count == 0
 
 
-def test_create_with_config():
+def test_create_with_config(public_dns):
     """CalendarEnclave.create() accepts rule and relay_url."""
     rule = AvailabilityRule(
         slots={DayOfWeek.MONDAY: [TimeSlot("09:00", "12:00")]},
@@ -32,7 +32,7 @@ def test_create_with_config():
     assert enclave.relay_url == "wss://relay.example.com"
 
 
-def test_configure_after_create():
+def test_configure_after_create(public_dns):
     """Configuration can be updated after creation."""
     enclave = CalendarEnclave.create()
     assert not enclave.is_configured

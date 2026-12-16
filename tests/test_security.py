@@ -232,3 +232,31 @@ class TestEnclaveStatus:
             if isinstance(value, str):
                 assert "nsec" not in value.lower()
                 assert "secret" not in value.lower()
+
+
+class TestTimezoneOddKeys:
+    """Keys that exist on disk but are not zones must give a clean ValueError."""
+
+    @pytest.mark.parametrize("key", ["America", "Europe", "/etc/passwd", "America/", "posix", " "])
+    def test_rejects_odd_keys(self, key):
+        with pytest.raises(ValueError):
+            AvailabilityRule(timezone=key)
+
+
+class TestEnclaveRelayUrl:
+    """The enclave only holds relay URLs the core relay client would dial."""
+
+    @pytest.mark.parametrize(
+        "url",
+        ["ws://relay.example.com", "https://relay.example.com", "not a url", "wss://127.0.0.1"],
+    )
+    def test_rejects_bad_relay_urls(self, public_dns, url):
+        with pytest.raises(ValueError):
+            CalendarEnclave.create(relay_url=url)
+        enclave = CalendarEnclave.create()
+        with pytest.raises(ValueError):
+            enclave.configure(relay_url=url)
+        assert enclave.relay_url == ""
+
+    def test_accepts_wss(self, public_dns):
+        assert CalendarEnclave.create(relay_url="wss://relay.example.com").is_configured is False

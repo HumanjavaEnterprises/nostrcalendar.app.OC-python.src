@@ -1,6 +1,8 @@
 """Data types for NostrCalendar: availability rules, calendar events, bookings."""
 
 import re
+import secrets
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -57,11 +59,13 @@ def _validate_timezone(tz_str: str) -> None:
     # Block strings that look like path traversal
     if ".." in tz_str:
         raise ValueError(f"timezone contains path traversal: {tz_str!r}")
-    # Validate against the IANA tz database
+    # Validate against the IANA tz database. A key that names a directory or
+    # a non-zone file ("America", "posix") fails with OSError or ValueError
+    # depending on the platform, not ZoneInfoNotFoundError.
     try:
         ZoneInfo(tz_str)
-    except (ZoneInfoNotFoundError, KeyError):
-        raise ValueError(f"Unknown timezone: {tz_str!r}")
+    except (ZoneInfoNotFoundError, KeyError, OSError, ValueError) as exc:
+        raise ValueError(f"Unknown timezone: {tz_str!r}") from exc
 
 
 class DayOfWeek(Enum):
@@ -101,10 +105,17 @@ def validate_pubkey_hex(value: str, name: str = "pubkey") -> None:
 class TimeSlot:
     """A window of availability within a day.
 
-    Times are in 24-hour format, e.g. "09:00", "17:30".
+    Times are in 24-hour format, e.g. "09:00", "17:30". On their own they
+    are wall-clock times in the timezone of the rule they belong to.
+
+    A slot on a concrete date (a free slot, a proposed slot) also carries
+    start_ts and end_ts: the same instants as Unix timestamps (UTC). Use
+    those whenever two parties, or two timezones, are involved.
     """
     start: str
     end: str
+    start_ts: int | None = None
+    end_ts: int | None = None
 
     def __post_init__(self) -> None:
         _validate_time(self.start, "start")
@@ -113,13 +124,30 @@ class TimeSlot:
             raise ValueError(
                 f"TimeSlot start ({self.start}) must be before end ({self.end})"
             )
+        if self.start_ts is None and self.end_ts is None:
+            return
+        validate_timestamp(self.start_ts, "start_ts")
+        validate_timestamp(self.end_ts, "end_ts")
+        if self.start_ts >= self.end_ts:
+            raise ValueError(
+                f"TimeSlot start_ts ({self.start_ts}) must be before end_ts ({self.end_ts})"
+            )
 
     def to_dict(self) -> dict:
-        return {"start": self.start, "end": self.end}
+        data: dict = {"start": self.start, "end": self.end}
+        if self.start_ts is not None:
+            data["start_ts"] = self.start_ts
+            data["end_ts"] = self.end_ts
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "TimeSlot":
-        return cls(start=data["start"], end=data["end"])
+        return cls(
+            start=data["start"],
+            end=data["end"],
+            start_ts=data.get("start_ts"),
+            end_ts=data.get("end_ts"),
+        )
 
 
 @dataclass
@@ -190,18 +218,22 @@ class AvailabilityRule:
 
     @classmethod
     def from_dict(cls, data: dict) -> "AvailabilityRule":
-        slots = {}
-        for day_name, day_slots in data.get("slots", {}).items():
-            day = DayOfWeek[day_name.upper()]
-            slots[day] = [TimeSlot.from_dict(s) for s in day_slots]
-        return cls(
-            slots=slots,
-            slot_duration_minutes=data.get("slot_duration_minutes", 30),
-            buffer_minutes=data.get("buffer_minutes", 15),
-            max_per_day=data.get("max_per_day", 8),
-            timezone=data.get("timezone", "UTC"),
-            title=data.get("title", "Available for booking"),
-        )
+        """Parse a rule from untrusted data. Raises ValueError if malformed."""
+        try:
+            slots = {}
+            for day_name, day_slots in data.get("slots", {}).items():
+                day = DayOfWeek[day_name.upper()]
+                slots[day] = [TimeSlot.from_dict(s) for s in day_slots]
+            return cls(
+                slots=slots,
+                slot_duration_minutes=data.get("slot_duration_minutes", 30),
+                buffer_minutes=data.get("buffer_minutes", 15),
+                max_per_day=data.get("max_per_day", 8),
+                timezone=data.get("timezone", "UTC"),
+                title=data.get("title", "Available for booking"),
+            )
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"Malformed availability rule: {exc!r}") from exc
 
 
 class BookingStatus(Enum):
@@ -284,33 +316,35 @@ class CalendarEvent:
             tags: The public event tags.
             private_content: The decrypted content dict, or None if
                 the viewer doesn't have the key to decrypt.
+
+        Raises:
+            ValueError: If the tags or content are malformed.
         """
-        fields: dict = {}
-        participants: list[str] = []
-        for tag in tags:
-            if len(tag) < 2:
-                continue
-            if tag[0] == "d":
-                fields["d_tag"] = tag[1]
-            elif tag[0] == "start":
-                fields["start"] = int(tag[1])
-            elif tag[0] == "end":
-                fields["end"] = int(tag[1])
-            elif tag[0] == "p":
-                participants.append(tag[1])
-        fields["participants"] = participants
+        try:
+            fields: dict = {}
+            participants: list[str] = []
+            for tag in tags:
+                if len(tag) < 2:
+                    continue
+                if tag[0] == "d":
+                    fields["d_tag"] = tag[1]
+                elif tag[0] == "start":
+                    fields["start"] = int(tag[1])
+                elif tag[0] == "end":
+                    fields["end"] = int(tag[1])
+                elif tag[0] == "p":
+                    participants.append(tag[1])
+            fields["participants"] = participants
 
-        # Fill in private details if decrypted
-        if private_content:
-            fields["title"] = private_content.get("title", "")
-            fields["description"] = private_content.get("description", "")
-            fields["location"] = private_content.get("location", "")
-        else:
-            fields["title"] = ""
-            fields["description"] = ""
-            fields["location"] = ""
+            # Fill in private details if decrypted
+            private = private_content or {}
+            fields["title"] = private.get("title", "")
+            fields["description"] = private.get("description", "")
+            fields["location"] = private.get("location", "")
 
-        return cls(**fields)
+            return cls(**fields)
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"Malformed calendar event: {exc!r}") from exc
 
     @classmethod
     def from_tags(cls, tags: list[list[str]]) -> "CalendarEvent":
@@ -353,9 +387,19 @@ class RSVP:
 
 @dataclass
 class BookingRequest:
-    """A request to book a time slot, sent as an encrypted DM (NIP-04).
+    """A request to book a time slot, sent as an encrypted DM.
 
-    The agent receives these and can accept/decline based on availability rules.
+    The DM is a kind 4 event with a NIP-44 v2 payload (see booking.py).
+
+    requester_pubkey is only trustworthy on a request returned by
+    booking.receive_booking(), which checks it against the event signer.
+    from_dict() alone parses whatever the payload claims.
+
+    Attributes:
+        request_id: Unique id of the request, echoed in the reply. Lets the
+            owner refuse a request that was already handled.
+        expires_at: Unix timestamp after which the request must not be
+            accepted, or None for no expiry.
     """
     requester_pubkey: str
     requested_start: int
@@ -363,9 +407,15 @@ class BookingRequest:
     title: str = "Meeting"
     message: str = ""
     status: BookingStatus = BookingStatus.PENDING
+    request_id: str = field(default_factory=lambda: secrets.token_hex(16))
+    expires_at: int | None = None
 
     def __post_init__(self) -> None:
         validate_pubkey_hex(self.requester_pubkey, "requester_pubkey")
+        if not isinstance(self.request_id, str) or not 1 <= len(self.request_id) <= 64:
+            raise ValueError("request_id must be a string of 1 to 64 characters")
+        if self.expires_at is not None:
+            validate_timestamp(self.expires_at, "expires_at")
         validate_timestamp(self.requested_start, "requested_start")
         validate_timestamp(self.requested_end, "requested_end")
         if self.requested_start >= self.requested_end:
@@ -374,9 +424,17 @@ class BookingRequest:
                 f"end ({self.requested_end})"
             )
 
+    def is_expired(self, now: float | None = None) -> bool:
+        """True if the request has an expiry and it has passed."""
+        if self.expires_at is None:
+            return False
+        return (time.time() if now is None else now) >= self.expires_at
+
     def to_dict(self) -> dict:
         return {
             "type": "nostrcalendar:booking_request",
+            "id": self.request_id,
+            "expires_at": self.expires_at,
             "requester": self.requester_pubkey,
             "start": self.requested_start,
             "end": self.requested_end,
@@ -387,11 +445,22 @@ class BookingRequest:
 
     @classmethod
     def from_dict(cls, data: dict) -> "BookingRequest":
-        return cls(
-            requester_pubkey=data["requester"],
-            requested_start=data["start"],
-            requested_end=data["end"],
-            title=data.get("title", "Meeting"),
-            message=data.get("message", ""),
-            status=BookingStatus(data.get("status", "pending")),
-        )
+        """Parse a request from untrusted data. Raises ValueError if malformed.
+
+        This does not authenticate the requester. For a request received
+        from a relay, use booking.receive_booking().
+        """
+        try:
+            optional = {"request_id": data["id"]} if "id" in data else {}
+            return cls(
+                requester_pubkey=data["requester"],
+                requested_start=data["start"],
+                requested_end=data["end"],
+                title=data.get("title", "Meeting"),
+                message=data.get("message", ""),
+                status=BookingStatus(data.get("status", "pending")),
+                expires_at=data.get("expires_at"),
+                **optional,
+            )
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"Malformed booking request: {exc!r}") from exc

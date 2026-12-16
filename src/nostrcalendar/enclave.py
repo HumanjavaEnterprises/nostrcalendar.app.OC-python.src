@@ -11,6 +11,8 @@ from __future__ import annotations
 import time
 from typing import Optional
 
+from nostrkey.relay import validate_relay_url
+
 from .types import AvailabilityRule, CalendarEvent
 
 
@@ -27,9 +29,12 @@ class CalendarEnclave:
         relay_url: str = "",
         events: Optional[list[CalendarEvent]] = None,
     ) -> None:
+        if relay_url:
+            validate_relay_url(relay_url)
         self._rule = rule
         self._relay_url = relay_url
         self._events: list[CalendarEvent] = events or []
+        self._handled_request_ids: set[str] = set()
         self._owner_last_active: float = time.time()
 
     @classmethod
@@ -43,9 +48,14 @@ class CalendarEnclave:
         Args:
             rule: The agent's availability rules. Can be set later via configure().
             relay_url: The relay to publish/query events on. Can be set later.
+                Checked with nostrkey's validate_relay_url: wss:// only, and
+                no private or reserved addresses.
 
         Returns:
             A new CalendarEnclave instance.
+
+        Raises:
+            ValueError: If relay_url is set and fails validation.
         """
         return cls(rule=rule, relay_url=relay_url)
 
@@ -54,7 +64,13 @@ class CalendarEnclave:
         rule: Optional[AvailabilityRule] = None,
         relay_url: Optional[str] = None,
     ) -> None:
-        """Update the enclave's configuration after creation."""
+        """Update the enclave's configuration after creation.
+
+        Raises:
+            ValueError: If relay_url fails validation. Nothing is changed.
+        """
+        if relay_url:
+            validate_relay_url(relay_url)
         if rule is not None:
             self._rule = rule
         if relay_url is not None:
@@ -101,6 +117,17 @@ class CalendarEnclave:
     def event_count(self) -> int:
         """Number of locally tracked events."""
         return len(self._events)
+
+    # --- Handled booking requests (replay protection) ---
+
+    def mark_request_handled(self, request_id: str) -> None:
+        """Record that a booking request was accepted or declined."""
+        self._handled_request_ids.add(request_id)
+
+    @property
+    def handled_request_ids(self) -> frozenset[str]:
+        """Ids of handled booking requests. Pass to receive_booking(handled_ids=...)."""
+        return frozenset(self._handled_request_ids)
 
     # --- State ---
 

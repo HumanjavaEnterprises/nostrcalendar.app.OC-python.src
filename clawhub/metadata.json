@@ -1,7 +1,7 @@
 {
   "slug": "nostrcalendar",
   "name": "NostrCalendar",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "summary": "Nostr-native scheduling. Manage availability, book meetings, and negotiate schedules over Nostr relays",
   "author": {
     "name": "Humanjava Enterprises",
@@ -15,7 +15,7 @@
     "calendar",
     "scheduling",
     "nip-52",
-    "nip-04",
+    "nip-44",
     "availability",
     "ai-agents",
     "negotiation"
@@ -27,13 +27,19 @@
     "python": ">=3.10"
   },
   "dependencies": [
-    "nostrkey>=0.3.0"
+    "nostrkey>=0.3.8"
   ],
   "env": [
     {
+      "name": "NOSTRKEY_PASSPHRASE",
+      "description": "Passphrase that unlocks the agent's encrypted identity file (primary path)",
+      "required": false,
+      "sensitive": true
+    },
+    {
       "name": "NOSTR_NSEC",
-      "description": "Nostr private key (bech32 nsec1... or hex)",
-      "required": true,
+      "description": "Raw Nostr private key (bech32 nsec1... or hex). Fallback when no identity file is used",
+      "required": false,
       "sensitive": true
     },
     {

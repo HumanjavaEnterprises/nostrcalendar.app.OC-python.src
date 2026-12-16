@@ -4,14 +4,24 @@ Privacy model: calendar event details (title, description, location) are
 NIP-44 encrypted in the event content field. Only participants with the
 right keys can decrypt. The public envelope (start/end times, participant
 pubkeys) remains visible for relay filtering and discoverability.
+
+Wire format of the direct messages: booking requests, confirmations and
+declines are kind 4 events whose content is a NIP-44 v2 payload. Kind 4 is
+the NIP-04 direct message kind, but the content is NOT NIP-04 ciphertext,
+so a standard NIP-04 client cannot read these messages. Only this library
+(or another NIP-44 reader that looks at kind 4) can.
 """
 
 import json
 import hashlib
+import time
+from collections.abc import Collection
 
 from nostrkey import Identity
-from nostrkey.relay import RelayClient
 from nostrkey.crypto import encrypt, decrypt
+from nostrkey.events import NostrEvent, verify_event
+
+from ._relay import publish_events
 
 from .types import (
     BookingRequest,
@@ -22,6 +32,12 @@ from .types import (
     validate_pubkey_hex,
 )
 
+#: Kind of the direct messages. See the module docstring for the wire format.
+KIND_DM = 4
+
+#: Seconds a booking request stays valid when the caller sets no expiry.
+BOOKING_REQUEST_TTL = 7 * 24 * 3600
+
 
 async def create_booking(
     identity: Identity,
@@ -31,6 +47,7 @@ async def create_booking(
     title: str,
     message: str,
     relay_url: str,
+    expires_in: int = BOOKING_REQUEST_TTL,
 ) -> str:
     """Send a booking request as an encrypted DM to the calendar owner.
 
@@ -42,6 +59,7 @@ async def create_booking(
         title: Title for the booking.
         message: Optional message to include.
         relay_url: Relay to send the request through.
+        expires_in: Seconds until the request expires (default 7 days).
 
     Returns:
         The event ID of the sent booking request.
@@ -53,21 +71,76 @@ async def create_booking(
         requested_end=end,
         title=title,
         message=message,
+        expires_at=int(time.time()) + expires_in,
     )
 
     payload = json.dumps(request.to_dict())
     encrypted = encrypt(identity.private_key_hex, calendar_owner_pubkey, payload)
 
     signed = identity.sign_event(
-        kind=4,  # NIP-04 encrypted DM (widely supported fallback)
+        kind=KIND_DM,
         content=encrypted,
         tags=[["p", calendar_owner_pubkey]],
     )
 
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed)
+    await publish_events(relay_url, signed)
 
     return signed.id
+
+
+def receive_booking(
+    identity: Identity,
+    event: NostrEvent,
+    *,
+    handled_ids: Collection[str] = (),
+) -> BookingRequest:
+    """Turn a received booking request DM into an authenticated BookingRequest.
+
+    This is the only safe way to build a BookingRequest from the network.
+    The requester named inside the encrypted payload is attacker-controlled
+    text; this function ties it to the key that signed the event.
+
+    Checks, in order: the event id and signature verify, the event is a
+    booking DM addressed to `identity`, the content decrypts with the
+    signer's key, the payload is a booking request, the payload requester
+    equals the signer, the request has not expired, and its id is not in
+    `handled_ids`.
+
+    A request from 0.2.7 or earlier has no id and no expiry. Its request id
+    is the event id, and it never expires.
+
+    Args:
+        identity: The calendar owner's identity.
+        event: The received kind 4 event.
+        handled_ids: Request ids already accepted or declined, for example
+            CalendarEnclave.handled_request_ids. The library keeps no state
+            of its own, so replay protection is only as good as this set.
+
+    Returns:
+        The BookingRequest, with requester_pubkey equal to event.pubkey.
+
+    Raises:
+        ValueError: If any check fails.
+    """
+    if not verify_event(event):
+        raise ValueError("Booking request has an invalid id or signature")
+    if event.kind != KIND_DM or ["p", identity.public_key_hex] not in event.tags:
+        raise ValueError("Event is not a direct message addressed to this identity")
+    try:
+        data = json.loads(decrypt(identity.private_key_hex, event.pubkey, event.content))
+    except ValueError as exc:
+        raise ValueError(f"Booking request could not be decrypted: {exc}") from exc
+    if not isinstance(data, dict) or data.get("type") != "nostrcalendar:booking_request":
+        raise ValueError("Message is not a booking request")
+    data.setdefault("id", event.id)
+    request = BookingRequest.from_dict(data)
+    if request.requester_pubkey != event.pubkey:
+        raise ValueError("Booking request requester does not match the event signer")
+    if request.is_expired():
+        raise ValueError(f"Booking request {request.request_id} has expired")
+    if request.request_id in handled_ids:
+        raise ValueError(f"Booking request {request.request_id} was already handled")
+    return request
 
 
 async def accept_booking(
@@ -83,12 +156,20 @@ async def accept_booking(
 
     Args:
         identity: The calendar owner's identity.
-        request: The booking request to accept.
+        request: The booking request to accept. Take it from
+            receive_booking(), which authenticates the requester; a request
+            built from unverified data can name anyone as the requester.
         relay_url: Relay to publish on.
 
     Returns:
         Tuple of (calendar_event_id, confirmation_dm_id).
+
+    Raises:
+        ValueError: If the request has expired.
     """
+    if request.is_expired():
+        raise ValueError(f"Booking request {request.request_id} has expired")
+
     # Generate a deterministic d-tag from the booking details
     d_tag = hashlib.sha256(
         f"{request.requester_pubkey}:{request.requested_start}:{request.requested_end}".encode()
@@ -122,6 +203,7 @@ async def accept_booking(
     confirmation = {
         "type": "nostrcalendar:booking_confirmation",
         "status": "accepted",
+        "request_id": request.request_id,
         "event_d_tag": d_tag,
         "start": request.requested_start,
         "end": request.requested_end,
@@ -134,15 +216,13 @@ async def accept_booking(
     )
 
     signed_dm = identity.sign_event(
-        kind=4,
+        kind=KIND_DM,
         content=encrypted,
         tags=[["p", request.requester_pubkey]],
     )
 
     # Publish both events over a single relay connection
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed_event)
-        await relay.publish(signed_dm)
+    await publish_events(relay_url, signed_event, signed_dm)
 
     return signed_event.id, signed_dm.id
 
@@ -188,7 +268,7 @@ async def decline_booking(
 
     Args:
         identity: The calendar owner's identity.
-        request: The booking request to decline.
+        request: The booking request to decline, from receive_booking().
         reason: Reason for declining.
         relay_url: Relay to send through.
 
@@ -198,6 +278,7 @@ async def decline_booking(
     decline = {
         "type": "nostrcalendar:booking_confirmation",
         "status": "declined",
+        "request_id": request.request_id,
         "start": request.requested_start,
         "end": request.requested_end,
         "title": request.title,
@@ -210,13 +291,12 @@ async def decline_booking(
     )
 
     signed = identity.sign_event(
-        kind=4,
+        kind=KIND_DM,
         content=encrypted,
         tags=[["p", request.requester_pubkey]],
     )
 
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed)
+    await publish_events(relay_url, signed)
 
     return signed.id
 
@@ -242,8 +322,7 @@ async def cancel_event(
         tags=[["a", f"{KIND_TIME_CALENDAR_EVENT}:{identity.public_key_hex}:{event_d_tag}"]],
     )
 
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed)
+    await publish_events(relay_url, signed)
 
     return signed.id
 
@@ -279,7 +358,6 @@ async def send_rsvp(
         tags=rsvp.to_tags(),
     )
 
-    async with RelayClient(relay_url) as relay:
-        await relay.publish(signed)
+    await publish_events(relay_url, signed)
 
     return signed.id
